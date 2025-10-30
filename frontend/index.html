@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Blockchain System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .container { max-width: 1200px; margin-top: 20px; }
+        .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .btn { margin: 2px; }
+        .timestamp { font-size: 0.8rem; color: #6c757d; }
+        .stat-card { transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">🏥 Medical Blockchain System</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Connection Status -->
+        <div class="alert alert-info" id="connectionStatus">
+            Checking connection to backend...
+        </div>
+
+        <div class="row">
+            <!-- Left Column - Forms -->
+            <div class="col-md-6">
+                <!-- Add Record Form -->
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5>Add Medical Record</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="recordForm">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Patient ID *</label>
+                                    <input type="text" class="form-control" id="patientId" required 
+                                           placeholder="e.g., P001, P002">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Patient Name *</label>
+                                    <input type="text" class="form-control" id="patientName" required
+                                           placeholder="Full Name">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Age *</label>
+                                    <input type="number" class="form-control" id="age" required 
+                                           min="0" max="150" placeholder="Age">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Gender *</label>
+                                    <select class="form-select" id="gender" required>
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Diagnosis *</label>
+                                <textarea class="form-control" id="diagnosis" required rows="2" placeholder="Medical Diagnosis"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Treatment *</label>
+                                <textarea class="form-control" id="treatment" required rows="2" placeholder="Treatment Plan"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Doctor *</label>
+                                    <input type="text" class="form-control" id="doctor" required
+                                           placeholder="Doctor's Name">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Hospital *</label>
+                                    <input type="text" class="form-control" id="hospital" required
+                                           placeholder="Hospital Name">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Symptoms</label>
+                                <input type="text" class="form-control" id="symptoms"
+                                       placeholder="Fever, Cough, Headache (comma separated)">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Medications</label>
+                                <input type="text" class="form-control" id="medications"
+                                       placeholder="Paracetamol, Vitamin C (comma separated)">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Record Date & Time</label>
+                                <input type="text" class="form-control" id="currentDateTime" readonly 
+                                       style="background-color: #e9ecef;">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">Add to Blockchain</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Update Form (Initially Hidden) -->
+                <div class="card mt-3" id="updateForm" style="display: none;">
+                    <div class="card-header bg-warning">
+                        <h5>Update Medical Record</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="updateRecordForm">
+                            <input type="hidden" id="updateRecordId">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Patient ID</label>
+                                    <input type="text" class="form-control" id="updatePatientId" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Patient Name</label>
+                                    <input type="text" class="form-control" id="updatePatientName" required>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Age</label>
+                                    <input type="number" class="form-control" id="updateAge" required 
+                                           min="0" max="150">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Gender</label>
+                                    <select class="form-select" id="updateGender" required>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Diagnosis</label>
+                                <textarea class="form-control" id="updateDiagnosis" required rows="2"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Treatment</label>
+                                <textarea class="form-control" id="updateTreatment" required rows="2"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Doctor</label>
+                                    <input type="text" class="form-control" id="updateDoctor" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Hospital</label>
+                                    <input type="text" class="form-control" id="updateHospital" required>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-warning">Update Record</button>
+                                <button type="button" class="btn btn-secondary" onclick="cancelUpdate()">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Data Display -->
+            <div class="col-md-6">
+                <!-- Dashboard Section -->
+                <div class="card">
+                    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                        <h5>📊 Medical Dashboard</h5>
+                        <button class="btn btn-sm btn-light" onclick="loadDashboard()">Refresh</button>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-info btn-sm" onclick="loadDashboard()">Load Dashboard</button>
+                        <div id="dashboard" class="mt-3">
+                            <div class="text-center text-muted">
+                                Click above to load dashboard statistics
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Records Display -->
+                <div class="card mt-3">
+                    <div class="card-header bg-success text-white d-flex justify-content-between">
+                        <h5>Medical Records</h5>
+                        <div>
+                            <button class="btn btn-sm btn-light" onclick="loadRecords()">Refresh</button>
+                            <button class="btn btn-sm btn-info" onclick="exportToPDF()">Export PDF</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="recordsList">
+                            <div class="text-center text-muted">
+                                Click Refresh to load records
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Section -->
+                <div class="card mt-3">
+                    <div class="card-header bg-info text-white">
+                        <h5>Search Records</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group mb-3">
+                            <input type="text" class="form-control" id="searchQuery" placeholder="Search by patient ID, name, diagnosis...">
+                            <button class="btn btn-outline-info" onclick="searchRecords()">Search</button>
+                        </div>
+                        <select class="form-select mb-3" id="searchField">
+                            <option value="all">All Fields</option>
+                            <option value="patientId">Patient ID</option>
+                            <option value="patientName">Patient Name</option>
+                            <option value="diagnosis">Diagnosis</option>
+                            <option value="doctor">Doctor</option>
+                            <option value="hospital">Hospital</option>
+                            <option value="gender">Gender</option>
+                        </select>
+                        <div id="searchResults"></div>
+                    </div>
+                </div>
+
+                <!-- Blockchain Info -->
+                <div class="card mt-3">
+                    <div class="card-header bg-dark text-white">
+                        <h5>Blockchain Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-dark btn-sm" onclick="loadBlockchain()">View Blockchain</button>
+                        <div id="blockchainInfo" class="mt-3">
+                            <div class="text-center text-muted">
+                                Click above to load blockchain info
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Delete</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this medical record?</p>
+                    <p class="text-danger"><strong>Warning: This action cannot be undone!</strong></p>
+                    <input type="hidden" id="deleteRecordId">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let allRecords = [];
+
+        // Function to update current date and time
+        function updateCurrentDateTime() {
+            const now = new Date();
+            const formattedDateTime = now.toLocaleString('en-US', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            document.getElementById('currentDateTime').value = formattedDateTime;
+        }
+
+        // Update date time every second
+        setInterval(updateCurrentDateTime, 1000);
+        updateCurrentDateTime(); // Initial call
+
+        // Check backend connection on page load
+        async function checkConnection() {
+            try {
+                const response = await fetch('/api/medical-records');
+                if (response.ok) {
+                    document.getElementById('connectionStatus').className = 'alert alert-success';
+                    document.getElementById('connectionStatus').innerHTML = 
+                        '✅ Connected to backend server successfully!';
+                    return true;
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').className = 'alert alert-danger';
+                document.getElementById('connectionStatus').innerHTML = 
+                    '❌ Cannot connect to backend server. Make sure the backend is running on port 3000.';
+            }
+            return false;
+        }
+
+        // Add record to blockchain
+        document.getElementById('recordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const record = {
+                patientId: document.getElementById('patientId').value,
+                patientName: document.getElementById('patientName').value,
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                diagnosis: document.getElementById('diagnosis').value,
+                treatment: document.getElementById('treatment').value,
+                doctor: document.getElementById('doctor').value,
+                hospital: document.getElementById('hospital').value,
+                symptoms: document.getElementById('symptoms').value ? 
+                    document.getElementById('symptoms').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                medications: document.getElementById('medications').value ? 
+                    document.getElementById('medications').value.split(',').map(m => m.trim()).filter(m => m) : []
+            };
+
+            try {
+                const response = await fetch('/api/medical-records', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(record)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                alert('✅ Record added to blockchain!\nBlock Hash: ' + result.block.hash.substring(0, 20) + '...');
+                
+                // Clear form after successful submission
+                document.getElementById('recordForm').reset();
+                updateCurrentDateTime(); // Reset to current time
+                loadRecords();
+                
+            } catch (error) {
+                alert('❌ Error adding record: ' + error.message);
+            }
+        });
+
+        // Update record form
+        document.getElementById('updateRecordForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const recordId = document.getElementById('updateRecordId').value;
+            const record = {
+                patientId: document.getElementById('updatePatientId').value,
+                patientName: document.getElementById('updatePatientName').value,
+                age: parseInt(document.getElementById('updateAge').value),
+                gender: document.getElementById('updateGender').value,
+                diagnosis: document.getElementById('updateDiagnosis').value,
+                treatment: document.getElementById('updateTreatment').value,
+                doctor: document.getElementById('updateDoctor').value,
+                hospital: document.getElementById('updateHospital').value
+            };
+
+            try {
+                const response = await fetch(`/api/medical-records/${recordId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(record)
+                });
+
+                const result = await response.json();
+                alert('✅ Record updated! New block created.');
+                cancelUpdate();
+                loadRecords();
+            } catch (error) {
+                alert('❌ Error updating record: ' + error.message);
+            }
+        });
+
+        // Load medical records
+        async function loadRecords() {
+            try {
+                document.getElementById('recordsList').innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p>Loading records...</p></div>';
+                
+                const response = await fetch('/api/medical-records');
+                if (!response.ok) throw new Error('Failed to fetch records');
+                
+                allRecords = await response.json();
+                displayRecords(allRecords);
+                
+            } catch (error) {
+                document.getElementById('recordsList').innerHTML = 
+                    '<div class="alert alert-danger">Error loading records: ' + error.message + '</div>';
+            }
+        }
+
+        // Format date for display
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        // Display records
+        function displayRecords(records) {
+            const container = document.getElementById('recordsList');
+            
+            if (records.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted"><p>No medical records found.</p><p>Add your first record using the form on the left.</p></div>';
+                return;
+            }
+            
+            let html = `<h6>Total Records: ${records.length}</h6>`;
+            
+            records.forEach(record => {
+                html += `
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="card-title">${record.patientName} 
+                                        <small class="text-muted">(ID: ${record.patientId})</small>
+                                    </h6>
+                                    <p class="card-text mb-1">
+                                        <strong>Age:</strong> ${record.age} | 
+                                        <strong>Gender:</strong> ${record.gender}
+                                    </p>
+                                </div>
+                                <span class="badge bg-primary">${record.gender}</span>
+                            </div>
+                            
+                            <p class="card-text mb-1"><strong>Diagnosis:</strong> ${record.diagnosis}</p>
+                            <p class="card-text mb-1"><strong>Treatment:</strong> ${record.treatment}</p>
+                            <p class="card-text mb-1">
+                                <strong>Doctor:</strong> ${record.doctor} | 
+                                <strong>Hospital:</strong> ${record.hospital}
+                            </p>
+                            
+                            ${record.symptoms && record.symptoms.length > 0 ? 
+                                `<p class="card-text mb-1"><strong>Symptoms:</strong> ${record.symptoms.join(', ')}</p>` : ''}
+                            ${record.medications && record.medications.length > 0 ? 
+                                `<p class="card-text mb-1"><strong>Medications:</strong> ${record.medications.join(', ')}</p>` : ''}
+                            
+                            <div class="timestamp mt-2">
+                                <strong>Record Created:</strong> ${formatDate(record.date)}<br>
+                                <strong>Blockchain:</strong> Block ${record.blockIndex} | 
+                                Hash: ${record.blockHash?.substring(0, 15)}... | 
+                                <span class="${record.isVerified ? 'text-success' : 'text-danger'}">
+                                    ${record.isVerified ? '✅ Verified' : '❌ Unverified'}
+                                </span>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <button class="btn btn-warning btn-sm" onclick="editRecord('${record._id}')">Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="showDeleteModal('${record._id}')">Delete</button>
+                                <button class="btn btn-success btn-sm" onclick="exportSingleRecord('${record._id}')">PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Search records
+        async function searchRecords() {
+            const query = document.getElementById('searchQuery').value;
+            const field = document.getElementById('searchField').value;
+            
+            if (!query) {
+                alert('Please enter a search term');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/medical-records/search?query=${encodeURIComponent(query)}&field=${field}`);
+                const results = await response.json();
+                
+                const searchResults = document.getElementById('searchResults');
+                if (results.results.length === 0) {
+                    searchResults.innerHTML = '<div class="alert alert-info">No results found for "' + query + '".</div>';
+                } else {
+                    searchResults.innerHTML = `<div class="alert alert-success">Found ${results.results.length} records for "${query}" in ${results.field}</div>`;
+                    displayRecords(results.results);
+                }
+            } catch (error) {
+                alert('Error searching: ' + error.message);
+            }
+        }
+
+        // Load dashboard statistics
+        async function loadDashboard() {
+            try {
+                document.getElementById('dashboard').innerHTML = 
+                    '<div class="text-center"><div class="spinner-border" role="status"></div><p>Loading dashboard...</p></div>';
+                
+                const response = await fetch('/api/dashboard/stats');
+                const stats = await response.json();
+                
+                displayDashboard(stats);
+                
+            } catch (error) {
+                document.getElementById('dashboard').innerHTML = 
+                    '<div class="alert alert-danger">Error loading dashboard: ' + error.message + '</div>';
+            }
+        }
+
+        // Display dashboard statistics
+        function displayDashboard(stats) {
+            const dashboard = document.getElementById('dashboard');
+            
+            let html = `
+                <div class="row text-center mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white stat-card">
+                            <div class="card-body">
+                                <h3>${stats.totalRecords}</h3>
+                                <p class="mb-0">Total Records</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white stat-card">
+                            <div class="card-body">
+                                <h3>${stats.totalPatients}</h3>
+                                <p class="mb-0">Unique Patients</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white stat-card">
+                            <div class="card-body">
+                                <h3>${stats.topDoctors.length}</h3>
+                                <p class="mb-0">Active Doctors</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white stat-card">
+                            <div class="card-body">
+                                <h3>${stats.hospitalStats.length}</h3>
+                                <p class="mb-0">Hospitals</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Gender Distribution -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Gender Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="genderChart">
+                                    ${stats.genderStats.map(gender => `
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span>${gender._id}</span>
+                                            <div class="progress flex-grow-1 mx-2" style="height: 20px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     style="width: ${(gender.count / stats.totalRecords * 100).toFixed(1)}%;
+                                                            background-color: ${getGenderColor(gender._id)};">
+                                                    ${gender.count} (${(gender.count / stats.totalRecords * 100).toFixed(1)}%)
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Age Distribution -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Age Distribution</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="ageChart">
+                                    ${stats.ageStats.map(ageGroup => {
+                                        const range = getAgeRangeLabel(ageGroup._id);
+                                        return `
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span>${range}</span>
+                                                <div class="progress flex-grow-1 mx-2" style="height: 20px;">
+                                                    <div class="progress-bar bg-success" role="progressbar" 
+                                                         style="width: ${(ageGroup.count / stats.totalRecords * 100).toFixed(1)}%">
+                                                        ${ageGroup.count} patients
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- Top Diagnoses -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Top Diagnoses</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="list-group">
+                                    ${stats.topDiagnoses.map((diag, index) => `
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="badge bg-primary me-2">${index + 1}</span>
+                                                ${diag._id}
+                                            </div>
+                                            <span class="badge bg-secondary">${diag.count}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Doctors -->
+                    <div class="col-md-6 mb-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6>Top Doctors</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="list-group">
+                                    ${stats.topDoctors.map((doc, index) => `
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <span class="badge bg-warning me-2">${index + 1}</span>
+                                                ${doc._id}
+                                            </div>
+                                            <span class="badge bg-secondary">${doc.count} records</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6>Recent Activity</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Patient</th>
+                                        <th>Diagnosis</th>
+                                        <th>Doctor</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${stats.recentActivity.map(record => `
+                                        <tr>
+                                            <td>${record.patientName}</td>
+                                            <td>${record.diagnosis}</td>
+                                            <td>${record.doctor}</td>
+                                            <td>${formatDate(record.date)}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-muted small">
+                    Last updated: ${new Date(stats.lastUpdated).toLocaleString()}
+                </div>
+            `;
+            
+            dashboard.innerHTML = html;
+        }
+
+        // Helper functions for dashboard
+        function getGenderColor(gender) {
+            const colors = {
+                'Male': '#007bff',
+                'Female': '#e83e8c',
+                'Other': '#6c757d'
+            };
+            return colors[gender] || '#6c757d';
+        }
+
+        function getAgeRangeLabel(bucket) {
+            const ranges = {
+                0: '0-17 years',
+                18: '18-29 years',
+                30: '30-44 years',
+                45: '45-59 years',
+                60: '60+ years'
+            };
+            return ranges[bucket] || 'Unknown';
+        }
+
+        // Edit record
+        function editRecord(recordId) {
+            const record = allRecords.find(r => r._id === recordId);
+            if (record) {
+                document.getElementById('updateRecordId').value = record._id;
+                document.getElementById('updatePatientId').value = record.patientId;
+                document.getElementById('updatePatientName').value = record.patientName;
+                document.getElementById('updateAge').value = record.age;
+                document.getElementById('updateGender').value = record.gender;
+                document.getElementById('updateDiagnosis').value = record.diagnosis;
+                document.getElementById('updateTreatment').value = record.treatment;
+                document.getElementById('updateDoctor').value = record.doctor;
+                document.getElementById('updateHospital').value = record.hospital;
+                
+                document.getElementById('updateForm').style.display = 'block';
+                document.getElementById('updateForm').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Cancel update
+        function cancelUpdate() {
+            document.getElementById('updateForm').style.display = 'none';
+            document.getElementById('updateRecordForm').reset();
+        }
+
+        // Show delete confirmation modal
+        function showDeleteModal(recordId) {
+            document.getElementById('deleteRecordId').value = recordId;
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            deleteModal.show();
+        }
+
+        // Confirm delete
+        async function confirmDelete() {
+            const recordId = document.getElementById('deleteRecordId').value;
+            
+            try {
+                const response = await fetch(`/api/medical-records/${recordId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                alert('✅ Record deleted successfully!');
+                
+                const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+                deleteModal.hide();
+                
+                loadRecords();
+            } catch (error) {
+                alert('❌ Error deleting record: ' + error.message);
+            }
+        }
+
+        // Load blockchain info
+        async function loadBlockchain() {
+            try {
+                document.getElementById('blockchainInfo').innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p>Loading blockchain...</p></div>';
+                
+                const response = await fetch('/api/blockchain');
+                const blockchain = await response.json();
+                
+                const blockchainInfo = document.getElementById('blockchainInfo');
+                blockchainInfo.innerHTML = `
+                    <div class="alert ${blockchain.isValid ? 'alert-success' : 'alert-danger'}">
+                        <strong>Blockchain Status:</strong> ${blockchain.isValid ? 'VALID' : 'INVALID'}
+                    </div>
+                    <p><strong>Total Blocks:</strong> ${blockchain.length}</p>
+                    <div class="blockchain-blocks">
+                        ${blockchain.chain.slice(0, 5).map(block => `
+                            <div class="card mb-2">
+                                <div class="card-body p-2">
+                                    <h6 class="mb-1">Block #${block.index}</h6>
+                                    <p class="mb-1"><small><strong>Hash:</strong> ${block.hash.substring(0, 20)}...</small></p>
+                                    <p class="mb-1"><small><strong>Previous Hash:</strong> ${block.previousHash.substring(0, 20)}...</small></p>
+                                    <p class="mb-0"><small><strong>Data:</strong> ${JSON.stringify(block.medicalData)}</small></p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${blockchain.length > 5 ? `<p class="text-center text-muted">... and ${blockchain.length - 5} more blocks</p>` : ''}
+                `;
+            } catch (error) {
+                document.getElementById('blockchainInfo').innerHTML = 
+                    '<div class="alert alert-danger">Error loading blockchain: ' + error.message + '</div>';
+            }
+        }
+
+        // Export single record to PDF
+        function exportSingleRecord(recordId) {
+            const record = allRecords.find(r => r._id === recordId);
+            if (!record) return;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Add title
+            doc.setFontSize(20);
+            doc.text('MEDICAL RECORD', 105, 15, { align: 'center' });
+            
+            // Add patient information
+            doc.setFontSize(12);
+            let yPosition = 30;
+            
+            doc.text(`Patient ID: ${record.patientId}`, 20, yPosition);
+            doc.text(`Patient Name: ${record.patientName}`, 20, yPosition + 7);
+            doc.text(`Age: ${record.age}`, 20, yPosition + 14);
+            doc.text(`Gender: ${record.gender}`, 20, yPosition + 21);
+            doc.text(`Date: ${formatDate(record.date)}`, 20, yPosition + 28);
+            
+            yPosition += 35;
+            
+            // Medical information
+            doc.text(`Diagnosis: ${record.diagnosis}`, 20, yPosition);
+            yPosition += 10;
+            
+            // Split treatment if too long
+            const treatmentLines = doc.splitTextToSize(`Treatment: ${record.treatment}`, 170);
+            doc.text(treatmentLines, 20, yPosition);
+            yPosition += (treatmentLines.length * 7);
+            
+            doc.text(`Doctor: ${record.doctor}`, 20, yPosition);
+            yPosition += 7;
+            
+            doc.text(`Hospital: ${record.hospital}`, 20, yPosition);
+            yPosition += 14;
+            
+            // Symptoms and medications
+            if (record.symptoms && record.symptoms.length > 0) {
+                doc.text(`Symptoms: ${record.symptoms.join(', ')}`, 20, yPosition);
+                yPosition += 7;
+            }
+            
+            if (record.medications && record.medications.length > 0) {
+                doc.text(`Medications: ${record.medications.join(', ')}`, 20, yPosition);
+                yPosition += 7;
+            }
+            
+            yPosition += 7;
+            
+            // Blockchain verification
+            doc.text('Blockchain Verification:', 20, yPosition);
+            doc.text(`Block Index: ${record.blockIndex}`, 30, yPosition + 7);
+            doc.text(`Block Hash: ${record.blockHash}`, 30, yPosition + 14);
+            doc.text(`Verified: ${record.isVerified ? 'YES' : 'NO'}`, 30, yPosition + 21);
+            
+            // Footer
+            doc.setFontSize(10);
+            doc.text('This document was generated from Medical Blockchain System', 105, 280, { align: 'center' });
+            
+            // Save the PDF
+            doc.save(`medical-record-${record.patientId}-${record.patientName}.pdf`);
+        }
+
+        // Export all records to PDF
+        function exportToPDF() {
+            if (allRecords.length === 0) {
+                alert('No records to export');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Add title
+            doc.setFontSize(20);
+            doc.text('MEDICAL RECORDS REPORT', 105, 15, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${new Date().toLocaleDateString()} | Total Records: ${allRecords.length}`, 105, 22, { align: 'center' });
+
+            // Prepare data for table
+            const tableData = allRecords.map(record => [
+                record.patientId,
+                record.patientName,
+                record.age,
+                record.gender,
+                record.diagnosis.substring(0, 25) + (record.diagnosis.length > 25 ? '...' : ''),
+                record.doctor,
+                new Date(record.date).toLocaleDateString(),
+                record.blockIndex
+            ]);
+
+            // Add table
+            doc.autoTable({
+                startY: 30,
+                head: [['Patient ID', 'Name', 'Age', 'Gender', 'Diagnosis', 'Doctor', 'Date', 'Block']],
+                body: tableData,
+                styles: { fontSize: 7 },
+                headStyles: { fillColor: [41, 128, 185] }
+            });
+
+            // Save the PDF
+            doc.save(`medical-records-report-${new Date().toISOString().split('T')[0]}.pdf`);
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            checkConnection();
+            loadRecords();
+        });
+    </script>
+</body>
+</html>
